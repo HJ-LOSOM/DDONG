@@ -376,9 +376,22 @@
     .log-route { font-size: 14px; font-weight: 800; color: var(--wood-dark); }
     .log-arrow { color: var(--green-dark); margin: 0 4px; }
     .log-date { font-size: 11.5px; color: var(--muted); }
+    .log-file { font-size: 12px; color: var(--blue); font-weight: 700; margin-bottom: 4px; word-break: break-all; }
     .log-memo { font-size: 13.5px; color: var(--text); background: #f8f2e4; border-radius: 8px; padding: 8px 10px; margin-top: 4px; white-space: pre-wrap; }
     .log-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 12px; color: var(--muted); }
     .empty-state { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13.5px; }
+
+    .auto-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #e1f0ff;
+      color: var(--blue);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
 
     .comm-input-bar { display: flex; flex-direction: column; gap: 8px; }
     .author-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -510,6 +523,21 @@
       margin-bottom: 12px;
       font-weight: 600;
     }
+
+    details.manual-fold summary {
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--muted);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.manual-fold[open] summary {
+      margin-bottom: 12px;
+      color: var(--wood-dark);
+    }
   </style>
 </head>
 <body>
@@ -575,7 +603,7 @@
         <div class="card">
           <h2 class="card-title"><span>💬 카톡 공유 메시지 생성</span></h2>
           <div class="field">
-            <label class="label" for="memoInput">전달 메모 (선택)</label>
+            <label class="label" for="memoInput">전달 메모 (선택 · 파일 전송 시 자동 기록됨)</label>
             <textarea id="memoInput" class="textarea" placeholder="예: 봄 작물 수확 다 해놨어요! 다음날부터 이어서 해주세요."></textarea>
           </div>
           <div class="preview-box" id="messagePreview"></div>
@@ -586,10 +614,12 @@
         </div>
       </section>
 
-      <!-- 탭 2: 점검·전송 -->
+      <!-- 탭 2: 점검·전송 (자동 기록 연동) -->
       <section id="tab-check" class="tab-panel">
         <div class="card">
           <h2 class="card-title"><span>📦 세이브 파일(.zip) 점검 & 전송</span></h2>
+          <div class="notice-pill">✨ 여기서 파일을 전송하면 <strong>기록 탭에 자동으로 추가</strong>되고, 홈 화면의 보관자도 바뀝니다!</div>
+
           <label class="drop-zone" for="zipInput">
             <div class="drop-icon">🗂️</div>
             <div class="drop-title">여기를 눌러 세이브 .zip 파일 선택</div>
@@ -597,10 +627,25 @@
             <input id="zipInput" class="file-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" />
           </label>
           <div id="checkResult" class="check-result"></div>
+
           <div id="sendBox" class="send-box">
-            <button type="button" class="btn btn-send" id="sendFileBtn">📤 선택한 파일 카톡/앱으로 바로 전송하기</button>
+            <div class="two-col field">
+              <div>
+                <label class="label" for="sendFrom">보내는 사람</label>
+                <select id="sendFrom" class="select"></select>
+              </div>
+              <div>
+                <label class="label" for="sendTo">받는 사람</label>
+                <select id="sendTo" class="select"></select>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="sendMemo">전달 메모 (선택 · 기록에 자동 포함)</label>
+              <textarea id="sendMemo" class="textarea" placeholder="예: 딸기 씨앗 사둠 / 광산 25층 뚫음"></textarea>
+            </div>
+            <button type="button" class="btn btn-send" id="sendFileBtn">📤 파일 전송하기 (자동 기록됨)</button>
             <button type="button" class="btn btn-green" id="downloadFileBtn">💾 이 기기에 사본 저장(.zip)</button>
-            <div class="send-tip">아이폰/안드로이드 기본 공유 창이 열리며<br/><strong>카카오톡, AirDrop, 파일 앱</strong>으로 바로 보낼 수 있습니다.</div>
+            <div class="send-tip">아이폰/안드로이드 공유 창이 열리며<br/><strong>전송 완료 시 기록 탭과 보관자가 자동 업데이트</strong>됩니다.</div>
           </div>
         </div>
 
@@ -614,31 +659,36 @@
         </div>
       </section>
 
-      <!-- 탭 3: 기록 -->
+      <!-- 탭 3: 기록 (자동 기록 중심) -->
       <section id="tab-log" class="tab-panel">
         <div class="card">
-          <h2 class="card-title"><span>📝 전송 기록 추가</span></h2>
-          <div class="notice-pill">🟢 4명 모두 실시간으로 공유되는 전송 기록장입니다.</div>
-          <div class="two-col field">
-            <div>
-              <label class="label" for="logFrom">보낸 사람</label>
-              <select id="logFrom" class="select"></select>
-            </div>
-            <div>
-              <label class="label" for="logTo">받은 사람</label>
-              <select id="logTo" class="select"></select>
-            </div>
-          </div>
-          <div class="field">
-            <label class="label" for="logMemo">전달 메모</label>
-            <textarea id="logMemo" class="textarea" placeholder="예: 1년차 봄 14일, 딸기 씨앗 사둠 / 광산 25층까지 뚫음"></textarea>
-          </div>
-          <button type="button" class="btn btn-green" id="addLogBtn">✅ 전송 기록 저장 (보관자 자동 변경)</button>
+          <h2 class="card-title"><span>🕒 최근 전송 기록 (자동 저장)</span></h2>
+          <div class="notice-pill">🟢 <strong>점검·전송</strong> 탭에서 파일을 보내거나, <strong>홈</strong>에서 메시지를 공유하면 여기에 자동으로 쌓입니다.</div>
+          <div id="logList"></div>
         </div>
 
         <div class="card">
-          <h2 class="card-title"><span>🕒 최근 전송 기록</span></h2>
-          <div id="logList"></div>
+          <details class="manual-fold">
+            <summary>
+              <span>➕ 혹시 직접 기록을 추가하고 싶다면?</span>
+              <span>펼치기 ▾</span>
+            </summary>
+            <div class="two-col field">
+              <div>
+                <label class="label" for="logFrom">보낸 사람</label>
+                <select id="logFrom" class="select"></select>
+              </div>
+              <div>
+                <label class="label" for="logTo">받은 사람</label>
+                <select id="logTo" class="select"></select>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="logMemo">전달 메모</label>
+              <textarea id="logMemo" class="textarea" placeholder="직접 남길 메모가 있다면 적어주세요."></textarea>
+            </div>
+            <button type="button" class="btn btn-green" id="addLogBtn">✅ 수동으로 기록 추가</button>
+          </details>
         </div>
       </section>
 
@@ -734,7 +784,7 @@
       toast.textContent = msg;
       toast.classList.add('show');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toast.classList.remove('show'), 2100);
+      showToast._t = setTimeout(() => toast.classList.remove('show'), 2300);
     }
 
     function formatNow() {
@@ -750,6 +800,11 @@
       return String(str || '').replace(/[&<>"']/g, s => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[s]));
+    }
+
+    function nextPlayerAfter(name) {
+      const idx = PLAYERS.indexOf(name);
+      return PLAYERS[(idx + 1) % PLAYERS.length];
     }
 
     // 옵션 초기화
@@ -769,15 +824,17 @@
 
     const logFromEl = document.getElementById('logFrom');
     const logToEl = document.getElementById('logTo');
-    PLAYERS.forEach(p => {
-      const o1 = document.createElement('option');
-      o1.value = p; o1.textContent = p;
-      logFromEl.appendChild(o1);
-      const o2 = document.createElement('option');
-      o2.value = p; o2.textContent = p;
-      logToEl.appendChild(o2);
+    const sendFromEl = document.getElementById('sendFrom');
+    const sendToEl = document.getElementById('sendTo');
+    const sendMemoEl = document.getElementById('sendMemo');
+
+    [logFromEl, logToEl, sendFromEl, sendToEl].forEach(sel => {
+      PLAYERS.forEach(p => {
+        const o = document.createElement('option');
+        o.value = p; o.textContent = p;
+        sel.appendChild(o);
+      });
     });
-    logToEl.value = PLAYERS[1];
 
     const authorChipsEl = document.getElementById('authorChips');
     PLAYERS.forEach(p => {
@@ -800,25 +857,33 @@
     const statusBadge = document.getElementById('statusBadge');
     const messagePreview = document.getElementById('messagePreview');
 
-    function buildMessage() {
+    function buildMessage(customFrom, customTo, customMemo) {
       const farm = (shared.farmName || '우리농장').trim();
-      const memoText = (shared.memo || '').trim() ? `\n메모: ${shared.memo.trim()}` : '';
-      return `🌾 [스타듀밸리 세이브 전달]\n• 농장: ${farm}\n• 날짜: ${shared.year || 1}년차 ${shared.season || '봄'} ${shared.day || 1}일\n• 현재 보관자: ${shared.currentPlayer || '이혁진'}${memoText}\n\n적용할 때 예전 폴더 지우고 최신 폴더만 넣어주세요!`;
+      const memoVal = (customMemo !== undefined ? customMemo : (shared.memo || '')).trim();
+      const memoText = memoVal ? `\n메모: ${memoVal}` : '';
+      const ownerLine = (customFrom && customTo)
+        ? `• 전달: ${customFrom} → ${customTo}`
+        : `• 현재 보관자: ${shared.currentPlayer || '이혁진'}`;
+      return `🌾 [스타듀밸리 세이브 전달]\n• 농장: ${farm}\n• 날짜: ${shared.year || 1}년차 ${shared.season || '봄'} ${shared.day || 1}일\n${ownerLine}${memoText}\n\n적용할 때 예전 폴더 지우고 최신 폴더만 넣어주세요!`;
     }
 
     function renderLogs() {
       const logListEl = document.getElementById('logList');
       const entries = Object.entries(shared.logs || {}).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
       if (entries.length === 0) {
-        logListEl.innerHTML = `<div class="empty-state">아직 기록된 전송 내역이 없습니다.<br/>위에서 첫 기록을 남겨보세요!</div>`;
+        logListEl.innerHTML = `<div class="empty-state">아직 자동 기록된 전송 내역이 없습니다.<br/><strong>점검·전송</strong> 탭에서 파일을 보내보세요!</div>`;
         return;
       }
       logListEl.innerHTML = entries.map(([key, item]) => `
         <div class="log-item">
           <div class="log-top">
-            <div class="log-route">${escapeHtml(item.from)} <span class="log-arrow">→</span> ${escapeHtml(item.to)}</div>
+            <div class="log-route">
+              ${escapeHtml(item.from)} <span class="log-arrow">→</span> ${escapeHtml(item.to)}
+              ${item.auto ? '<span class="auto-badge">자동 기록</span>' : ''}
+            </div>
             <div class="log-date">${escapeHtml(item.time)}</div>
           </div>
+          ${item.fileName ? `<div class="log-file">📦 ${escapeHtml(item.fileName)}</div>` : ''}
           ${item.memo ? `<div class="log-memo">${escapeHtml(item.memo)}</div>` : ''}
           <div class="log-meta">
             <span>🌾 ${escapeHtml(item.gameDate || '')}</span>
@@ -854,6 +919,7 @@
 
     function render() {
       const cp = PLAYERS.includes(shared.currentPlayer) ? shared.currentPlayer : PLAYERS[0];
+      const np = nextPlayerAfter(cp);
       document.querySelectorAll('.player-btn').forEach(btn => {
         btn.classList.toggle('selected', btn.dataset.player === cp);
       });
@@ -864,9 +930,12 @@
         seasonEl.value = shared.season || '봄';
         dayEl.value = String(shared.day || 1);
         memoEl.value = shared.memo || '';
+        logFromEl.value = cp;
+        logToEl.value = np;
+        sendFromEl.value = cp;
+        sendToEl.value = np;
       }
       messagePreview.textContent = buildMessage();
-      logFromEl.value = cp;
       renderLogs();
       renderChats();
     }
@@ -907,7 +976,39 @@
         setSyncStatus(true, '4인 실시간 동기화 연결됨');
       } catch (err) {
         setSyncStatus(false, '저장 실패 (네트워크/규칙 확인)');
-        showToast('서버 저장에 실패했어요. 잠시 후 다시 시도해 주세요.');
+        showToast('서버 저장에 실패했어요.');
+      }
+    }
+
+    // 공통 기록 저장 함수 (자동/수동 겸용)
+    async function recordTransfer({ from, to, memo, fileName = '', auto = true }) {
+      if (!from || !to || from === to) return false;
+      const key = 'log_' + Date.now();
+      const item = {
+        from,
+        to,
+        memo: (memo || '').trim(),
+        fileName,
+        auto,
+        gameDate: `${shared.year || 1}년차 ${shared.season || '봄'} ${shared.day || 1}일`,
+        time: formatNow(),
+        ts: Date.now()
+      };
+      shared.logs = shared.logs || {};
+      shared.logs[key] = item;
+      shared.currentPlayer = to;
+      if (auto && item.memo) shared.memo = item.memo;
+      render();
+      try {
+        await fetch(`${DB_URL}/state/logs/${key}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item)
+        });
+        await patchState({ currentPlayer: to, memo: shared.memo });
+        return true;
+      } catch (_) {
+        return false;
       }
     }
 
@@ -921,11 +1022,14 @@
       showToast(`보관자가 ${shared.currentPlayer}님으로 변경됐어요!`);
     });
 
-    // 입력 변경 반영 (디바운스 저장)
+    // 입력 변경 반영
     let inputTimer = null;
-    [farmNameEl, yearEl, seasonEl, dayEl, memoEl].forEach(el => {
+    [farmNameEl, yearEl, seasonEl, dayEl, memoEl, sendFromEl, sendToEl, sendMemoEl].forEach(el => {
       el.addEventListener('focus', () => { isEditingInput = true; });
       el.addEventListener('blur', () => { isEditingInput = false; });
+    });
+
+    [farmNameEl, yearEl, seasonEl, dayEl, memoEl].forEach(el => {
       el.addEventListener('input', () => {
         shared.farmName = farmNameEl.value;
         shared.year = Number(yearEl.value);
@@ -963,16 +1067,26 @@
     }
 
     document.getElementById('copyMsgBtn').addEventListener('click', () => copyText(buildMessage()));
+
+    // 홈에서 '바로 공유하기' 눌러도 자동으로 기록 추가
     document.getElementById('shareMsgBtn').addEventListener('click', async () => {
       const msg = buildMessage();
       if (navigator.share) {
-        try { await navigator.share({ title: '스타듀밸리 세이브 공유', text: msg }); } catch (_) {}
+        try {
+          await navigator.share({ title: '스타듀밸리 세이브 공유', text: msg });
+          const from = shared.currentPlayer || PLAYERS[0];
+          const to = nextPlayerAfter(from);
+          const ok = await recordTransfer({ from, to, memo: shared.memo || '', fileName: '메시지 공유', auto: true });
+          if (ok) showToast(`공유 감지! ${from} → ${to} 자동 기록 완료`);
+        } catch (err) {
+          if (err && err.name !== 'AbortError') copyText(msg);
+        }
       } else {
         copyText(msg);
       }
     });
 
-    // 전송 기록 추가
+    // 수동 기록 추가
     document.getElementById('addLogBtn').addEventListener('click', async () => {
       const from = logFromEl.value;
       const to = logToEl.value;
@@ -981,31 +1095,9 @@
         showToast('보낸 사람과 받은 사람이 같아요!');
         return;
       }
-      const key = 'log_' + Date.now();
-      const item = {
-        from,
-        to,
-        memo,
-        gameDate: `${shared.year || 1}년차 ${shared.season || '봄'} ${shared.day || 1}일`,
-        time: formatNow(),
-        ts: Date.now()
-      };
-      shared.logs = shared.logs || {};
-      shared.logs[key] = item;
-      shared.currentPlayer = to;
+      const ok = await recordTransfer({ from, to, memo, fileName: '', auto: false });
       document.getElementById('logMemo').value = '';
-      render();
-      try {
-        await fetch(`${DB_URL}/state/logs/${key}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(item)
-        });
-        await patchState({ currentPlayer: to });
-        showToast(`${from} → ${to} 기록이 모두에게 공유됐어요!`);
-      } catch (_) {
-        showToast('서버 저장 실패');
-      }
+      if (ok) showToast(`${from} → ${to} 기록을 저장했어요!`);
     });
 
     document.getElementById('logList').addEventListener('click', async (e) => {
@@ -1029,12 +1121,7 @@
         return;
       }
       const key = 'chat_' + Date.now();
-      const item = {
-        author: localAuthor,
-        text,
-        time: formatNow(),
-        ts: Date.now()
-      };
+      const item = { author: localAuthor, text, time: formatNow(), ts: Date.now() };
       shared.chats = shared.chats || {};
       shared.chats[key] = item;
       input.value = '';
@@ -1063,7 +1150,7 @@
       } catch (_) {}
     });
 
-    // 파일 점검 + 전송
+    // 파일 점검 + 전송 + 자동 기록
     const zipInput = document.getElementById('zipInput');
     const checkResult = document.getElementById('checkResult');
     const sendBox = document.getElementById('sendBox');
@@ -1096,18 +1183,54 @@
         checkResult.className = 'check-result warn';
         checkResult.innerHTML = `<div style="font-weight:800; margin-bottom:6px;">⚠️ 확인이 필요합니다</div>${metaHtml}<div style="margin-top:8px; font-size:12.5px;">• ${warnings.join('<br/>• ')}</div>`;
       }
+      sendFromEl.value = shared.currentPlayer || PLAYERS[0];
+      sendToEl.value = nextPlayerAfter(sendFromEl.value);
+      sendMemoEl.value = shared.memo || '';
       sendBox.classList.add('show');
     });
 
     document.getElementById('sendFileBtn').addEventListener('click', async () => {
       if (!selectedFile) { showToast('먼저 .zip 파일을 선택해 주세요.'); return; }
-      const shareData = { files: [selectedFile], title: '스타듀밸리 세이브 파일', text: buildMessage() };
+      const from = sendFromEl.value;
+      const to = sendToEl.value;
+      const memo = (sendMemoEl.value || shared.memo || '').trim();
+
+      if (from === to) {
+        showToast('보내는 사람과 받는 사람이 같아요! 다른 친구를 골라주세요.');
+        return;
+      }
+
+      const shareData = {
+        files: [selectedFile],
+        title: '스타듀밸리 세이브 파일',
+        text: buildMessage(from, to, memo)
+      };
+
       if (navigator.canShare && navigator.canShare({ files: [selectedFile] })) {
-        try { await navigator.share(shareData); showToast('파일 전송 창을 열었습니다!'); }
-        catch (err) { if (err && err.name !== 'AbortError') showToast('전송이 취소되었거나 지원되지 않습니다.'); }
+        try {
+          await navigator.share(shareData);
+          const ok = await recordTransfer({
+            from,
+            to,
+            memo,
+            fileName: selectedFile.name,
+            auto: true
+          });
+          sendMemoEl.value = '';
+          if (ok) showToast(`전송 완료! ${from} → ${to} 자동 기록됨`);
+        } catch (err) {
+          if (err && err.name !== 'AbortError') showToast('전송이 취소되었거나 지원되지 않습니다.');
+        }
       } else {
-        showToast('파일 직접 공유를 지원하지 않아 사본 저장으로 전환합니다.');
+        showToast('직접 공유를 지원하지 않아 사본 저장으로 전환하며 기록합니다.');
         downloadSelectedFile();
+        await recordTransfer({
+          from,
+          to,
+          memo,
+          fileName: selectedFile.name,
+          auto: true
+        });
       }
     });
 
@@ -1148,7 +1271,6 @@
       });
     });
 
-    // 최초 로드 + 4초마다 자동 동기화
     fetchShared();
     setInterval(fetchShared, 4000);
   </script>
