@@ -204,15 +204,23 @@
       background: #fff;
       color: var(--text);
       border-radius: 12px;
-      padding: 14px 10px;
+      padding: 12px 10px;
       font-size: 16px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 3px;
+    }
+
+    .player-btn .p-ip {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     .player-btn:active { transform: scale(0.97); }
@@ -222,6 +230,10 @@
       border-color: var(--green-dark);
       color: #fff;
       box-shadow: 0 4px 10px rgba(79, 125, 54, 0.28);
+    }
+
+    .player-btn.selected .p-ip {
+      color: #eef9e7;
     }
 
     .status-badge {
@@ -236,6 +248,42 @@
     }
 
     .status-badge strong { color: var(--red); }
+
+    .ip-box {
+      margin-top: 12px;
+      background: #f8f2e4;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .ip-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ip-row .input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13.5px;
+      padding: 9px 10px;
+    }
+
+    .ip-copy-btn {
+      appearance: none;
+      border: none;
+      background: var(--wood-dark);
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ip-copy-btn:active { transform: scale(0.96); }
 
     .field { margin-bottom: 12px; }
     .field:last-child { margin-bottom: 0; }
@@ -569,13 +617,35 @@
         <div class="card">
           <h2 class="card-title"><span>🧑‍🌾 지금 세이브 파일 보관자</span></h2>
           <div class="player-grid" id="playerGrid">
-            <button type="button" class="player-btn" data-player="이혁진">이혁진</button>
-            <button type="button" class="player-btn" data-player="오승철">오승철</button>
-            <button type="button" class="player-btn" data-player="박성준">박성준</button>
-            <button type="button" class="player-btn" data-player="김민재">김민재</button>
+            <button type="button" class="player-btn" data-player="이혁진">
+              <span>이혁진</span>
+              <span class="p-ip" data-ip-label="이혁진">IP 미등록</span>
+            </button>
+            <button type="button" class="player-btn" data-player="오승철">
+              <span>오승철</span>
+              <span class="p-ip" data-ip-label="오승철">IP 미등록</span>
+            </button>
+            <button type="button" class="player-btn" data-player="박성준">
+              <span>박성준</span>
+              <span class="p-ip" data-ip-label="박성준">IP 미등록</span>
+            </button>
+            <button type="button" class="player-btn" data-player="김민재">
+              <span>김민재</span>
+              <span class="p-ip" data-ip-label="김민재">IP 미등록</span>
+            </button>
           </div>
+
           <div class="status-badge" id="statusBadge">
             현재 최신 세이브 파일은 <strong>이혁진</strong>님께 있어요.
+          </div>
+
+          <!-- 보관자 IP 입력 & 복사 -->
+          <div class="ip-box">
+            <label class="label" id="playerIpLabel" for="playerIpInput">🌐 이혁진님 IP 주소</label>
+            <div class="ip-row">
+              <input id="playerIpInput" class="input" type="text" placeholder="예: 192.168.0.10 또는 접속 IP" />
+              <button type="button" class="ip-copy-btn" id="copyIpBtn">IP 복사</button>
+            </div>
           </div>
         </div>
 
@@ -761,6 +831,7 @@
       season: '봄',
       day: 1,
       memo: '',
+      ips: {},
       logs: {},
       chats: {}
     };
@@ -856,15 +927,20 @@
     const memoEl = document.getElementById('memoInput');
     const statusBadge = document.getElementById('statusBadge');
     const messagePreview = document.getElementById('messagePreview');
+    const playerIpLabel = document.getElementById('playerIpLabel');
+    const playerIpInput = document.getElementById('playerIpInput');
 
     function buildMessage(customFrom, customTo, customMemo) {
       const farm = (shared.farmName || '우리농장').trim();
       const memoVal = (customMemo !== undefined ? customMemo : (shared.memo || '')).trim();
       const memoText = memoVal ? `\n메모: ${memoVal}` : '';
+      const owner = customFrom && customTo ? customFrom : (shared.currentPlayer || '이혁진');
+      const ownerIp = ((shared.ips || {})[owner] || '').trim();
+      const ipLine = ownerIp ? `\n• 접속 IP: ${ownerIp}` : '';
       const ownerLine = (customFrom && customTo)
         ? `• 전달: ${customFrom} → ${customTo}`
-        : `• 현재 보관자: ${shared.currentPlayer || '이혁진'}`;
-      return `🌾 [스타듀밸리 세이브 전달]\n• 농장: ${farm}\n• 날짜: ${shared.year || 1}년차 ${shared.season || '봄'} ${shared.day || 1}일\n${ownerLine}${memoText}\n\n적용할 때 예전 폴더 지우고 최신 폴더만 넣어주세요!`;
+        : `• 현재 보관자: ${owner}`;
+      return `🌾 [스타듀밸리 세이브 전달]\n• 농장: ${farm}\n• 날짜: ${shared.year || 1}년차 ${shared.season || '봄'} ${shared.day || 1}일\n${ownerLine}${ipLine}${memoText}\n\n적용할 때 예전 폴더 지우고 최신 폴더만 넣어주세요!`;
     }
 
     function renderLogs() {
@@ -920,11 +996,22 @@
     function render() {
       const cp = PLAYERS.includes(shared.currentPlayer) ? shared.currentPlayer : PLAYERS[0];
       const np = nextPlayerAfter(cp);
+      const ips = shared.ips || {};
+
       document.querySelectorAll('.player-btn').forEach(btn => {
         btn.classList.toggle('selected', btn.dataset.player === cp);
       });
+
+      PLAYERS.forEach(p => {
+        const lbl = document.querySelector(`[data-ip-label="${p}"]`);
+        if (lbl) lbl.textContent = (ips[p] && ips[p].trim()) ? ips[p].trim() : 'IP 미등록';
+      });
+
       statusBadge.innerHTML = `현재 최신 세이브 파일은 <strong>${cp}</strong>님께 있어요.`;
+      playerIpLabel.textContent = `🌐 ${cp}님 IP 주소`;
+
       if (!isEditingInput) {
+        playerIpInput.value = ips[cp] || '';
         farmNameEl.value = shared.farmName || '우리농장';
         yearEl.value = String(shared.year || 1);
         seasonEl.value = shared.season || '봄';
@@ -935,6 +1022,7 @@
         sendFromEl.value = cp;
         sendToEl.value = np;
       }
+
       messagePreview.textContent = buildMessage();
       renderLogs();
       renderChats();
@@ -954,6 +1042,7 @@
             season: data.season || '봄',
             day: data.day || 1,
             memo: data.memo || '',
+            ips: data.ips || {},
             logs: data.logs || {},
             chats: data.chats || {}
           };
@@ -980,7 +1069,7 @@
       }
     }
 
-    // 공통 기록 저장 함수 (자동/수동 겸용)
+    // 공통 기록 저장 함수
     async function recordTransfer({ from, to, memo, fileName = '', auto = true }) {
       if (!from || !to || from === to) return false;
       const key = 'log_' + Date.now();
@@ -1017,9 +1106,47 @@
       const btn = e.target.closest('.player-btn');
       if (!btn) return;
       shared.currentPlayer = btn.dataset.player;
+      isEditingInput = false;
       render();
       patchState({ currentPlayer: shared.currentPlayer });
       showToast(`보관자가 ${shared.currentPlayer}님으로 변경됐어요!`);
+    });
+
+    // IP 실시간 저장 (4인 공유)
+    let ipTimer = null;
+    playerIpInput.addEventListener('focus', () => { isEditingInput = true; });
+    playerIpInput.addEventListener('blur', () => { isEditingInput = false; });
+    playerIpInput.addEventListener('input', () => {
+      const cp = PLAYERS.includes(shared.currentPlayer) ? shared.currentPlayer : PLAYERS[0];
+      const val = playerIpInput.value.trim();
+      shared.ips = shared.ips || {};
+      shared.ips[cp] = val;
+
+      const lbl = document.querySelector(`[data-ip-label="${cp}"]`);
+      if (lbl) lbl.textContent = val || 'IP 미등록';
+      messagePreview.textContent = buildMessage();
+
+      clearTimeout(ipTimer);
+      ipTimer = setTimeout(async () => {
+        try {
+          await fetch(`${DB_URL}/state/ips/${encodeURIComponent(cp)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(val)
+          });
+          setSyncStatus(true, '4인 실시간 동기화 연결됨');
+        } catch (_) {}
+      }, 450);
+    });
+
+    document.getElementById('copyIpBtn').addEventListener('click', () => {
+      const cp = shared.currentPlayer || PLAYERS[0];
+      const ip = ((shared.ips || {})[cp] || '').trim();
+      if (!ip) {
+        showToast('먼저 IP 주소를 입력해 주세요.');
+        return;
+      }
+      copyText(ip);
     });
 
     // 입력 변경 반영
@@ -1068,7 +1195,6 @@
 
     document.getElementById('copyMsgBtn').addEventListener('click', () => copyText(buildMessage()));
 
-    // 홈에서 '바로 공유하기' 눌러도 자동으로 기록 추가
     document.getElementById('shareMsgBtn').addEventListener('click', async () => {
       const msg = buildMessage();
       if (navigator.share) {
